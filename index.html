@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Thông Ngôn — Chạy thử model dịch GGUF</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; max-width: 780px; margin: 0 auto; padding: 24px 16px 64px; line-height: 1.55; }
+  h1 { font-size: 1.5rem; margin-bottom: 4px; }
+  h2 { font-size: 1.15rem; margin-top: 28px; }
+  .muted { color: #666; font-size: 0.92rem; }
+  label { display: block; margin: 10px 0 4px; font-weight: 600; }
+  select, textarea, input[type="url"] { width: 100%; box-sizing: border-box; padding: 9px 10px; font-size: 1rem; border: 1px solid #999; border-radius: 8px; background: transparent; }
+  textarea { resize: vertical; min-height: 84px; }
+  .row { display: flex; gap: 12px; flex-wrap: wrap; }
+  .row > div { flex: 1 1 180px; }
+  button { padding: 10px 16px; font-size: 1rem; border-radius: 8px; border: 1px solid #333; background: #111; color: #fff; cursor: pointer; margin: 8px 8px 0 0; }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  button.secondary { background: transparent; color: inherit; }
+  #output { white-space: pre-wrap; border: 1px solid #999; border-radius: 8px; padding: 12px; min-height: 64px; margin-top: 10px; }
+  #status, #stats { margin-top: 10px; font-size: 0.92rem; }
+  #progress { height: 8px; background: #ddd; border-radius: 4px; margin-top: 10px; overflow: hidden; display: none; }
+  #progressBar { height: 100%; width: 0%; background: #2f7d32; }
+  .sample { margin: 4px 6px 0 0; padding: 6px 10px; font-size: 0.9rem; }
+  code { font-size: 0.9em; }
+</style>
+</head>
+<body>
+<h1>Thông Ngôn — Chạy thử model dịch</h1>
+<p class="muted">Trang test chạy hoàn toàn trong trình duyệt (wllama = llama.cpp biên dịch sang WebAssembly). Model GGUF chạy trên máy bạn, không gửi dữ liệu đi đâu.</p>
+
+<h2>1. Nạp model (.gguf)</h2>
+<p class="muted">Tải file <code>.gguf</code> từ Google Drive về máy rồi chọn file ở dưới (nhanh nhất), hoặc dán link trực tiếp tới file .gguf (ví dụ link Hugging Face). File 0.6B ~400&nbsp;MB, 1.7B ~1,1&nbsp;GB, 3B ~1,9&nbsp;GB.</p>
+<div class="row">
+  <div>
+    <label for="fileInput">Nạp từ file trên máy</label>
+    <input type="file" id="fileInput" accept=".gguf" />
+    <button id="loadFileBtn">Nạp model từ file</button>
+  </div>
+  <div>
+    <label for="urlInput">Nạp từ URL</label>
+    <input type="url" id="urlInput" placeholder="https://huggingface.co/.../thongngon_qwen3_0.6b_q4_k_m.gguf" />
+    <button id="loadUrlBtn">Nạp model từ URL</button>
+  </div>
+</div>
+<div id="progress"><div id="progressBar"></div></div>
+<div id="status">Chưa nạp model.</div>
+
+<h2>2. Dịch thử</h2>
+<div class="row">
+  <div>
+    <label for="srcLang">Ngôn ngữ nguồn</label>
+    <select id="srcLang">
+      <option value="vi" selected>Tiếng Việt (vi)</option>
+      <option value="zh-CN">Trung Giản thể (zh-CN)</option>
+      <option value="zh-TW">Trung Phồn thể (zh-TW)</option>
+      <option value="en">Tiếng Anh (en)</option>
+      <option value="ja">Tiếng Nhật (ja)</option>
+      <option value="ko">Tiếng Hàn (ko)</option>
+    </select>
+  </div>
+  <div>
+    <label for="tgtLang">Ngôn ngữ đích</label>
+    <select id="tgtLang">
+      <option value="vi">Tiếng Việt (vi)</option>
+      <option value="zh-CN" selected>Trung Giản thể (zh-CN)</option>
+      <option value="zh-TW">Trung Phồn thể (zh-TW)</option>
+      <option value="en">Tiếng Anh (en)</option>
+      <option value="ja">Tiếng Nhật (ja)</option>
+      <option value="ko">Tiếng Hàn (ko)</option>
+    </select>
+  </div>
+  <div>
+    <label for="domain">Lĩnh vực</label>
+    <select id="domain">
+      <option value="factory" selected>Xưởng (factory)</option>
+      <option value="hospital">Bệnh viện (hospital)</option>
+      <option value="admin">Hành chính (admin)</option>
+      <option value="general">Đời thường (general)</option>
+    </select>
+  </div>
+</div>
+<label for="inputText">Câu cần dịch</label>
+<textarea id="inputText">Lô hàng 500 chiếc này lỗi mối hàn, dừng dây chuyền ngay lập tức!</textarea>
+<div>
+  <button id="translateBtn" disabled>Dịch</button>
+  <button id="stopBtn" class="secondary" disabled>Dừng</button>
+</div>
+<div id="output"></div>
+<div id="stats"></div>
+
+<h2>Câu mẫu</h2>
+<div id="samples"></div>
+
+<script type="module">
+import { Wllama } from 'https://cdn.jsdelivr.net/npm/@wllama/wllama@3.4.1/esm/index.js';
+
+// System prompt đúng như lúc huấn luyện (xem notebook 2_train_thongngon_mt_colab.ipynb).
+const SYSTEM_PROMPT = "Bạn là Thông Ngôn. Dịch tự nhiên, chính xác ngữ cảnh, giữ đúng số liệu và thuật ngữ. Phân biệt chính xác tiếng Trung Giản thể (zh-CN) và Phồn thể (zh-TW). Chỉ trả về câu dịch.";
+
+const wllama = new Wllama({
+  default: 'https://cdn.jsdelivr.net/npm/@wllama/wllama@3.4.1/esm/wasm/wllama.wasm',
+});
+
+let modelLoaded = false;
+let abortController = null;
+
+const $ = (id) => document.getElementById(id);
+const statusEl = $('status'), outputEl = $('output'), statsEl = $('stats');
+const progressEl = $('progress'), progressBarEl = $('progressBar');
+
+function setStatus(msg) { statusEl.textContent = msg; }
+function showProgress(pct) {
+  progressEl.style.display = pct == null ? 'none' : 'block';
+  if (pct != null) progressBarEl.style.width = Math.min(100, Math.max(0, pct)) + '%';
+}
+// Lược bỏ mọi thẻ <think>...</think> nếu model lỡ sinh ra (giống notebook).
+function stripThink(text) {
+  return text
+    .replace(/<think>.*?<\/think>/gis, '')
+    .replace(/<think>.*$/gis, '')
+    .replace(/<\/?think>/gi, '')
+    .trim();
+}
+
+async function loadModel(loader, label) {
+  $('translateBtn').disabled = true;
+  showProgress(0);
+  setStatus('Đang nạp model: ' + label + ' ... (file lớn nên lần đầu sẽ mất vài phút)');
+  try {
+    const gpu = await wllama.isSupportWebGPU().catch(() => false);
+    await loader({
+      n_ctx: 1024,
+      n_gpu_layers: gpu ? 999 : 0,
+      n_threads: navigator.hardwareConcurrency || 4,
+      progressCallback: ({ loaded, total }) => {
+        if (total > 0) showProgress((loaded / total) * 100);
+      },
+    });
+    modelLoaded = true;
+    showProgress(null);
+    setStatus('Đã nạp model xong. Backend: ' + (gpu ? 'WebGPU' : 'CPU (WASM)') + '. Nhập câu rồi bấm Dịch.');
+    $('translateBtn').disabled = false;
+  } catch (err) {
+    console.error(err);
+    showProgress(null);
+    setStatus('Nạp model thất bại: ' + (err && err.message ? err.message : err));
+  }
+}
+
+$('loadFileBtn').addEventListener('click', async () => {
+  const f = $('fileInput').files && $('fileInput').files[0];
+  if (!f) { setStatus('Bạn chưa chọn file .gguf nào.'); return; }
+  await loadModel((opts) => wllama.loadModel([f], opts), f.name + ' (' + (f.size / 1048576).toFixed(1) + ' MB)');
+});
+
+$('loadUrlBtn').addEventListener('click', async () => {
+  const url = $('urlInput').value.trim();
+  if (!url) { setStatus('Bạn chưa dán URL file .gguf.'); return; }
+  await loadModel((opts) => wllama.loadModelFromUrl(url, opts), url);
+});
+
+$('translateBtn').addEventListener('click', async () => {
+  if (!modelLoaded) return;
+  const src = $('srcLang').value, tgt = $('tgtLang').value, domain = $('domain').value;
+  const text = $('inputText').value.trim();
+  if (!text) { setStatus('Nhập câu cần dịch trước đã.'); return; }
+  if (src === tgt) { setStatus('Ngôn ngữ nguồn và đích đang trùng nhau.'); return; }
+  // Đúng định dạng lúc huấn luyện: [lĩnh-vực] nguồn->đích: câu cần dịch
+  const userMsg = `[${domain}] ${src}->${tgt}: ${text}`;
+  $('translateBtn').disabled = true;
+  $('stopBtn').disabled = false;
+  outputEl.textContent = '';
+  statsEl.textContent = '';
+  setStatus('Đang dịch...');
+  abortController = new AbortController();
+  let raw = '';
+  let nTokens = 0;
+  const t0 = performance.now();
+  try {
+    const stream = await wllama.createChatCompletion({
+      messages: [
+        { role: 'system', content: SYSTEM_PROMPT },
+        { role: 'user', content: userMsg },
+      ],
+      stream: true,
+      max_tokens: 256,
+      temperature: 0,
+      top_k: 40,
+      top_p: 0.9,
+      abortSignal: abortController.signal,
+    });
+    for await (const chunk of stream) {
+      const t = chunk && chunk.choices && chunk.choices[0] && chunk.choices[0].delta && chunk.choices[0].delta.content;
+      if (t) { raw += t; nTokens++; outputEl.textContent = stripThink(raw); }
+    }
+    const secs = (performance.now() - t0) / 1000;
+    statsEl.textContent = `Xong sau ${secs.toFixed(1)} giây • ~${nTokens} token • ~${(nTokens / Math.max(secs, 0.01)).toFixed(1)} token/giây`;
+    setStatus('Dịch xong.');
+  } catch (err) {
+    if (err && err.name === 'AbortError') { setStatus('Đã dừng.'); }
+    else { console.error(err); setStatus('Lỗi khi dịch: ' + (err && err.message ? err.message : err)); }
+  } finally {
+    $('translateBtn').disabled = false;
+    $('stopBtn').disabled = true;
+    abortController = null;
+  }
+});
+
+$('stopBtn').addEventListener('click', () => {
+  if (abortController) abortController.abort();
+});
+
+const SAMPLES = [
+  { label: 'Xưởng • vi → zh-CN', src: 'vi', tgt: 'zh-CN', domain: 'factory', text: 'Lô hàng 500 chiếc này lỗi mối hàn, dừng dây chuyền ngay lập tức!' },
+  { label: 'Đời thường • vi → en', src: 'vi', tgt: 'en', domain: 'general', text: 'Cho tôi hỏi đường ra bến xe buýt gần nhất ở đâu?' },
+  { label: 'Bệnh viện • vi → ja', src: 'vi', tgt: 'ja', domain: 'hospital', text: 'Tôi bị đau bụng từ sáng nay, uống thuốc rồi mà không đỡ.' },
+  { label: 'Hành chính • vi → ko', src: 'vi', tgt: 'ko', domain: 'admin', text: 'Tôi muốn gia hạn visa thêm ba tháng thì cần những giấy tờ gì?' },
+];
+const samplesEl = $('samples');
+for (const s of SAMPLES) {
+  const b = document.createElement('button');
+  b.className = 'secondary sample';
+  b.textContent = s.label;
+  b.addEventListener('click', () => {
+    $('srcLang').value = s.src; $('tgtLang').value = s.tgt; $('domain').value = s.domain;
+    $('inputText').value = s.text;
+  });
+  samplesEl.appendChild(b);
+}
+</script>
+</body>
+</html>
