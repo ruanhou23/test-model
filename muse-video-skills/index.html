@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Muse Video — Hai skill trực quan hóa</title>
+<style>
+:root{--bg:#0d1117;--card:#161b22;--line:#30363d;--text:#e6edf3;--muted:#9da7b3;--a:#58a6ff;--b:#3fb950;--warn:#d29922}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);line-height:1.6}
+header{padding:56px 20px 32px;text-align:center;background:radial-gradient(800px 300px at 50% -50px,#1f6feb33,transparent)}
+h1{margin:0 0 8px;font-size:clamp(28px,5vw,44px)}header p{color:var(--muted);max-width:720px;margin:0 auto}
+main{max-width:1060px;margin:0 auto;padding:20px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px}
+.card h2{margin-top:0;font-size:20px}.tag{display:inline-block;padding:2px 10px;border-radius:99px;font-size:12px;border:1px solid var(--line);color:var(--muted);margin-right:6px}
+.tag.a{color:var(--a);border-color:var(--a)}.tag.b{color:var(--b);border-color:var(--b)}
+a{color:var(--a);text-decoration:none}a:hover{text-decoration:underline}
+section{margin:36px 0}h2.sec{font-size:24px;border-bottom:1px solid var(--line);padding-bottom:8px}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+.step{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+.step b{display:block;font-size:26px;color:var(--a)}
+pre{background:#010409;border:1px solid var(--line);border-radius:12px;padding:16px;overflow:auto;white-space:pre-wrap;font-size:14px}
+button{background:#21262d;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px 16px;cursor:pointer}
+button:hover{border-color:var(--a)}
+.bar{display:grid;grid-template-columns:220px 1fr 40px;gap:10px;align-items:center;margin:6px 0;font-size:14px}
+.bar i{display:block;height:14px;border-radius:4px;background:linear-gradient(90deg,var(--b),#2ea043)}
+.warn{border-left:4px solid var(--warn);background:#d2992214;padding:12px 16px;border-radius:0 12px 12px 0}
+footer{color:var(--muted);text-align:center;padding:32px 20px;font-size:13px}
+@media(max-width:560px){.bar{grid-template-columns:130px 1fr 32px}}
+</style>
+</head>
+<body>
+<header>
+<h1>🎬 Muse Video: Hai skill, một quy trình</h1>
+<p>Trực quan hóa hai repo cộng đồng về prompt video Muse — một skill quy trình sản xuất và một thư viện 205 prompt thật — tổng hợp thành cách làm dùng được ngay.</p>
+</header>
+<main>
+
+<div class="grid">
+<div class="card">
+<span class="tag a">SKILL QUY TRÌNH</span><span class="tag">MIT</span><span class="tag">829 ★</span>
+<h2>masonmosen/muse-video-prompt-skill</h2>
+<p>Vòng khép kín từ prompt đến thành phẩm: template 6 phần → tạo video → ghép nhiều đoạn → trích khung hình kiểm tra. Nói thẳng giới hạn: khóa mặt yếu, cần khóa mặt mạnh thì dùng model bên thứ ba.</p>
+<p><a href="https://github.com/masonmosen/muse-video-prompt-skill">github.com/masonmosen/muse-video-prompt-skill</a></p>
+</div>
+<div class="card">
+<span class="tag b">THƯ VIỆN PROMPT</span><span class="tag">CC BY 4.0</span><span class="tag">743 ★</span>
+<h2>apimodels/muse-video-prompts</h2>
+<p>205 prompt thật thu thập từ X, mỗi prompt một file kèm tác giả và link gốc, có dữ liệu JSON và trang tìm kiếm. Phần lớn tiếng Trung, một số tiếng Anh và tiếng Nhật.</p>
+<p><a href="https://github.com/apimodels/muse-video-prompts">github.com/apimodels/muse-video-prompts</a></p>
+</div>
+</div>
+
+<section>
+<h2 class="sec">Quy trình 5 bước (repo 1)</h2>
+<div class="steps">
+<div class="step"><b>1</b><strong>Thiết kế shot</strong><br>Shot phức tạp: chốt phong cách đạo diễn và quyết định máy quay trước.</div>
+<div class="step"><b>2</b><strong>Viết prompt 6 phần</strong><br>Người dùng duyệt bản cuối, giữ nguyên văn khi gửi tạo.</div>
+<div class="step"><b>3</b><strong>Tạo video</strong><br>Ưu tiên text thuần; ảnh tham chiếu phải tên file ASCII.</div>
+<div class="step"><b>4</b><strong>Ghép dài &gt;10s</strong><br>Chia theo nhịp, nối bằng snapshot, ghép ffmpeg.</div>
+<div class="step"><b>5</b><strong>Trích khung kiểm tra</strong><br>Ghi rõ chỗ khớp prompt, chỗ lệch và lý do đoán.</div>
+</div>
+</section>
+
+<section>
+<h2 class="sec">Template prompt 6 phần</h2>
+<pre id="tpl">[Thời lượng / tỉ lệ khung] [Một câu mô tả cảnh]
+Nhân vật: tuổi / giới tính / ngoại hình / trang phục / kiểu tóc (chính xác màu và kiểu)
+Bối cảnh: địa điểm / thời gian / ánh sáng / không khí
+Hành động theo nhịp (có mốc giây):
+  0–2 giây: ...
+  2–5 giây: ...
+  5–10 giây: ...
+Ngôn ngữ máy quay: vị trí máy / chuyển động / cỡ cảnh / cầm tay hay ổn định / chuyển động bị cấm
+Âm thanh: tiếng môi trường / hiệu ứng / thoại (ghi rõ)
+Ảnh tham chiếu: chỉ tham chiếu phần nào — nhân vật, trang phục hay bối cảnh
+Giới hạn: không xuyên vật, không biến dạng, không làm mịn da... (liệt kê từng điều cấm)</pre>
+<button onclick="navigator.clipboard.writeText(document.getElementById('tpl').innerText);this.textContent='Đã chép ✓'">Chép template</button>
+<p>Kỷ luật viết: mô tả nhân vật <strong>lặp nguyên văn</strong> ở mọi đoạn — viết lại là nguyên nhân số một gây đổi mặt. Mốc thời gian viết theo đoạn 10 giây, không viết trục 15/30 giây vì model sẽ nén. Danh sách cấm càng đầy đủ càng tốt.</p>
+</section>
+
+<section>
+<h2 class="sec">205 prompt thật phân bổ thế nào (repo 2)</h2>
+<div id="bars"></div>
+</section>
+
+<section>
+<h2 class="sec">Bốn mẫu đáng học nhất</h2>
+<div class="grid">
+<div class="card"><h2>Reference-sheet cắt theo nhịp</h2><p>Một ảnh tham chiếu ghép: chân dung bên trái, trang phục ba góc bên phải. Prompt chạy nhân vật / đạo cụ / bối cảnh / ánh sáng / máy quay / phân cảnh / phong cách / âm thanh / tham số / negative, hành động chia bước 0,3 giây, mỗi cú cắt đặt đúng phách nhạc.</p></div>
+<div class="card"><h2>Boyfriend POV</h2><p>Máy quay là mắt bạn trai: dọc 9:16, một cú máy 10 giây, bạn trai không vào khung trừ bàn tay/cẳng tay, hành động chia 0–2 / 2–5 / 5–8 / 8–10 giây kèm một câu thoại.</p></div>
+<div class="card"><h2>Format lock + Master + Clip</h2><p>Prompt dài tiếng Anh mở đầu khóa định dạng, khối Master ghim nhân vật và trang phục nguyên văn lặp ở mọi clip, rồi từng clip có danh sách Avoid riêng. Prompt nhảy thêm khóa nhịp BPM và mốc phách.</p></div>
+<div class="card"><h2>Hiện thực điện thoại</h2><p>Selfie/vlog/POV cố ý xin lỗi của camera điện thoại: rung tay, thở nét, nhòe khử nhiễu, nén nền tảng, 720p, cấm HDR và da mặt hoàn hảo.</p></div>
+</div>
+</section>
+
+<section>
+<h2 class="sec">Giới hạn phải biết trước</h2>
+<div class="warn">
+<p>• Clip đơn tối đa khoảng <strong>10 giây</strong>, dài hơn bắt buộc chia đoạn ghép.<br>
+• <strong>Khóa mặt yếu</strong>: ảnh tham chiếu không bảo đảm giống, kể cả khi ra lệnh khóa mặt mạnh. Cần nhân vật nhất quán xuyên suốt phim dài thì dùng LoRA/model bên thứ ba.<br>
+• Không nhận đầu vào âm thanh; âm thanh do model tự tổng hợp từ mô tả chữ.<br>
+• Tên file ảnh tham chiếu phải là ASCII, tên có dấu bị từ chối 400.<br>
+• Repo 2 do một nền tảng API tuyển chọn để quảng bá dịch vụ của họ — số liệu giá/benchmark trong đó là tài liệu bán hàng.</p>
+</div>
+</section>
+
+</main>
+<footer>
+Tổng hợp từ <a href="https://github.com/masonmosen/muse-video-prompt-skill">masonmosen/muse-video-prompt-skill</a> (MIT) và
+<a href="https://github.com/apimodels/muse-video-prompts">apimodels/muse-video-prompts</a> (CC BY 4.0) · 15/12/2026
+</footer>
+<script>
+const data=[["Boyfriend POV",39],["Multi-shot cắt theo nhịp",31],["Selfie & vlog",28],["Cổ trang Trung Quốc",23],["Nhảy",14],["Fantasy / anime / CG",14],["Thời trang chân dung",12],["Kịch bản dài nhiều clip",11],["One-liner giao cho agent",12],["Tài liệu & phong cảnh",9],["Cinematic & cốt truyện",5],["Chuyển cảnh / đổi trang phục",5],["ASMR",2]];
+const max=Math.max(...data.map(d=>d[1]));
+document.getElementById('bars').innerHTML=data.map(([n,v])=>`<div class="bar"><span>${n}</span><i style="width:${v/max*100}%"></i><span>${v}</span></div>`).join('');
+</script>
+</body>
+</html>
