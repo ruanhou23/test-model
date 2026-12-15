@@ -111,7 +111,17 @@ Giới hạn: không xuyên vật, không biến dạng, không làm mịn da...
 <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px">
 <input id="q" type="search" placeholder="Tìm prompt... (vd: POV, cat, dance)" style="flex:1;min-width:220px;background:#010409;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:10px 14px">
 <select id="cat" style="background:#010409;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:10px"></select>
+<select id="sort" style="background:#010409;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:10px">
+<option value="group">Sắp xếp: theo nhóm</option>
+<option value="new">Mới nhất trước</option>
+<option value="old">Cũ nhất trước</option>
+<option value="az">Tiêu đề A–Z</option>
+<option value="author">Theo tác giả</option>
+<option value="short">Prompt ngắn trước</option>
+<option value="long">Prompt dài trước</option>
+</select>
 </div>
+<div id="chips" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px"></div>
 <p id="count" style="color:var(--muted)"></p>
 <div id="list" class="grid"></div>
 </section>
@@ -123,17 +133,22 @@ Tổng hợp từ <a href="https://github.com/masonmosen/muse-video-prompt-skill
 </footer>
 <script src="prompts-data.js"></script>
 <script>
-const cats=[...new Set(PROMPTS.map(p=>p.category_en))];
-document.getElementById('cat').innerHTML='<option value="">Tất cả nhóm ('+PROMPTS.length+')</option>'+cats.map(c=>`<option>${c}</option>`).join('');
+const cats=[...new Set(PROMPTS.map(p=>p.category_en))].sort((a,b)=>PROMPTS.filter(p=>p.category_en===b).length-PROMPTS.filter(p=>p.category_en===a).length);
+document.getElementById('cat').innerHTML='<option value="">Tất cả nhóm ('+PROMPTS.length+')</option>'+cats.map(c=>`<option value="${c}">${c} (${PROMPTS.filter(p=>p.category_en===c).length})</option>`).join('');
+document.getElementById('chips').innerHTML='<button data-c="">Tất cả</button>'+cats.map(c=>`<button data-c="${c}">${c} · ${PROMPTS.filter(p=>p.category_en===c).length}</button>`).join('');
+document.getElementById('chips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;document.getElementById('cat').value=b.dataset.c;render();});
 const esc=s=>(s||'').replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
 function render(){
  const q=document.getElementById('q').value.toLowerCase(),c=document.getElementById('cat').value;
- const r=PROMPTS.filter(p=>(!c||p.category_en===c)&&(!q||(p.title_en+' '+p.title_zh+' '+p.author+' '+p.text).toLowerCase().includes(q)));
+ const r=PROMPTS.filter(p=>(!c||p.category_en===c)&&(!q||(p.id+' '+p.title_en+' '+p.title_zh+' '+p.author+' '+p.category_en+' '+p.text).toLowerCase().includes(q)));
+ const s=document.getElementById('sort').value;
+ const by={group:(a,b)=>a.category_en.localeCompare(b.category_en)||a.id.localeCompare(b.id),new:(a,b)=>(b.date||'').localeCompare(a.date||''),old:(a,b)=>(a.date||'').localeCompare(b.date||''),az:(a,b)=>(a.title_en||'').localeCompare(b.title_en||''),author:(a,b)=>a.author.localeCompare(b.author)||a.id.localeCompare(b.id),short:(a,b)=>a.text.length-b.text.length,long:(a,b)=>b.text.length-a.text.length};
+ r.sort(by[s]);
  document.getElementById('count').textContent='Hiển thị '+r.length+' / '+PROMPTS.length+' prompt';
  document.getElementById('list').innerHTML=r.map(p=>`<div class="card">
  ${p.poster_url?`<img src="${esc(p.poster_url)}" loading="lazy" style="width:100%;border-radius:10px;aspect-ratio:16/9;object-fit:cover" onerror="this.remove()">`:''}
  <h2 style="font-size:16px;margin:10px 0 4px">${esc(p.id)} · ${esc(p.title_en||p.title_zh)}</h2>
- <span class="tag b">${esc(p.category_en)}</span><span class="tag">${esc(p.author)}</span>
+ <span class="tag b">${esc(p.category_en)}</span><span class="tag">${esc(p.author)}</span>${p.seconds?`<span class="tag">${p.seconds}s</span>`:''}${p.aspect?`<span class="tag">${esc(p.aspect)}</span>`:''}${p.date?`<span class="tag">${esc(p.date)}</span>`:''}
  <p style="color:var(--muted);font-size:13px">${esc((p.text||'').slice(0,160))}…</p>
  <button onclick="const d=this.nextElementSibling;d.style.display=d.style.display==='block'?'none':'block'">Xem prompt</button>
  <button onclick="navigator.clipboard.writeText(PROMPTS.find(x=>x.id==='${p.id}').text);this.textContent='Đã chép ✓'">Chép</button>
@@ -144,6 +159,7 @@ function render(){
 }
 document.getElementById('q').addEventListener('input',render);
 document.getElementById('cat').addEventListener('change',render);
+document.getElementById('sort').addEventListener('change',render);
 render();
 </script>
 <script>
