@@ -105,11 +105,47 @@ Giới hạn: không xuyên vật, không biến dạng, không làm mịn da...
 </div>
 </section>
 
+<section>
+<h2 class="sec">Thư viện 205 video prompt — xem &amp; chép ngay</h2>
+<p>Tìm theo từ khóa, lọc theo nhóm, bấm <strong>Xem prompt</strong> để mở toàn văn, <strong>Chép</strong> để copy. Nguồn: apimodels/muse-video-prompts (CC BY 4.0), mỗi prompt ghi tác giả và link gốc.</p>
+<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px">
+<input id="q" type="search" placeholder="Tìm prompt... (vd: POV, cat, dance)" style="flex:1;min-width:220px;background:#010409;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:10px 14px">
+<select id="cat" style="background:#010409;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:10px"></select>
+</div>
+<p id="count" style="color:var(--muted)"></p>
+<div id="list" class="grid"></div>
+</section>
+
 </main>
 <footer>
 Tổng hợp từ <a href="https://github.com/masonmosen/muse-video-prompt-skill">masonmosen/muse-video-prompt-skill</a> (MIT) và
 <a href="https://github.com/apimodels/muse-video-prompts">apimodels/muse-video-prompts</a> (CC BY 4.0) · 15/12/2026
 </footer>
+<script src="prompts-data.js"></script>
+<script>
+const cats=[...new Set(PROMPTS.map(p=>p.category_en))];
+document.getElementById('cat').innerHTML='<option value="">Tất cả nhóm ('+PROMPTS.length+')</option>'+cats.map(c=>`<option>${c}</option>`).join('');
+const esc=s=>(s||'').replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
+function render(){
+ const q=document.getElementById('q').value.toLowerCase(),c=document.getElementById('cat').value;
+ const r=PROMPTS.filter(p=>(!c||p.category_en===c)&&(!q||(p.title_en+' '+p.title_zh+' '+p.author+' '+p.text).toLowerCase().includes(q)));
+ document.getElementById('count').textContent='Hiển thị '+r.length+' / '+PROMPTS.length+' prompt';
+ document.getElementById('list').innerHTML=r.map(p=>`<div class="card">
+ ${p.poster_url?`<img src="${esc(p.poster_url)}" loading="lazy" style="width:100%;border-radius:10px;aspect-ratio:16/9;object-fit:cover" onerror="this.remove()">`:''}
+ <h2 style="font-size:16px;margin:10px 0 4px">${esc(p.id)} · ${esc(p.title_en||p.title_zh)}</h2>
+ <span class="tag b">${esc(p.category_en)}</span><span class="tag">${esc(p.author)}</span>
+ <p style="color:var(--muted);font-size:13px">${esc((p.text||'').slice(0,160))}…</p>
+ <button onclick="const d=this.nextElementSibling;d.style.display=d.style.display==='block'?'none':'block'">Xem prompt</button>
+ <button onclick="navigator.clipboard.writeText(PROMPTS.find(x=>x.id==='${p.id}').text);this.textContent='Đã chép ✓'">Chép</button>
+ ${p.video_url?`<a href="${esc(p.video_url)}" target="_blank"><button>▶ Video</button></a>`:''}
+ <a href="${esc(p.url)}" target="_blank"><button>Bài gốc</button></a>
+ <pre style="display:none;margin-top:12px;max-height:420px">${esc(p.text)}</pre>
+ </div>`).join('');
+}
+document.getElementById('q').addEventListener('input',render);
+document.getElementById('cat').addEventListener('change',render);
+render();
+</script>
 <script>
 const data=[["Boyfriend POV",39],["Multi-shot cắt theo nhịp",31],["Selfie & vlog",28],["Cổ trang Trung Quốc",23],["Nhảy",14],["Fantasy / anime / CG",14],["Thời trang chân dung",12],["Kịch bản dài nhiều clip",11],["One-liner giao cho agent",12],["Tài liệu & phong cảnh",9],["Cinematic & cốt truyện",5],["Chuyển cảnh / đổi trang phục",5],["ASMR",2]];
 const max=Math.max(...data.map(d=>d[1]));
